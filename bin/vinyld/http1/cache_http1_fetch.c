@@ -141,6 +141,9 @@ V1F_SendReq(struct worker *wrk, struct busyobj *bo, uint64_t *ctr_hdrbytes,
 		    vdc, VDP_ObjIterate, 0);
 	} else if (bo->req != NULL &&
 	    bo->req->req_body_status != BS_NONE) {
+		/* Start the bereq before we wait for the req.body */
+		if (bo->req->req_body_status != BS_CACHED)
+			(void)V1L_Flush(v1l);
 		if (cl < 0)
 			V1L_Chunked(v1l);
 		i = VRB_Iterate(wrk, bo->vsl, bo->req, VDP_ObjIterate, vdc);
