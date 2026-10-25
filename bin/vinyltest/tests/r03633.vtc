@@ -1,0 +1,44 @@
+vtest "Flush the bereq headers before reading a slow req.body"
+
+barrier b1 cond 2 -cyclic
+
+server s1 {
+	rxreq
+	txresp
+
+	# The client holds the req.body back until we have the headers
+	timeout 2
+
+	rxreqhdrs
+	barrier b1 sync
+	rxreqbody
+	expect req.bodylen == 3
+	txresp
+
+	rxreqhdrs
+	barrier b1 sync
+	rxreqbody
+	expect req.bodylen == 3
+	txresp
+} -start
+
+varnish v1 -vcl+backend { } -start
+
+client c1 {
+	txreq
+	rxresp
+	expect resp.status == 200
+
+	txreq -req POST -url /length -hdr "Content-Length: 3"
+	barrier b1 sync
+	send "abc"
+	rxresp
+	expect resp.status == 200
+
+	txreq -req POST -url /chunked -hdr "Transfer-Encoding: chunked"
+	barrier b1 sync
+	chunked "abc"
+	chunkedlen 0
+	rxresp
+	expect resp.status == 200
+} -run
