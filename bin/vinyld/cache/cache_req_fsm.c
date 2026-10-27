@@ -878,6 +878,8 @@ cnt_restart(struct worker *wrk, struct req *req)
 	AZ(req->objcore);
 	AZ(req->stale_oc);
 
+	req->vdp_filter_list = NULL;
+
 	if (++req->restarts > req->max_restarts) {
 		VSLb(req->vsl, SLT_VCL_Error, "Too many restarts");
 		req->err_code = 503;
