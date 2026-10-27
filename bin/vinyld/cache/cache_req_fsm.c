@@ -358,6 +358,8 @@ cnt_synth(struct worker *wrk, struct req *req)
 		status = req->req_reset ? 408 : 500;
 		(void)req->transport->minimal_response(req, status);
 		req->doclose = SC_VCL_FAILURE; // XXX: Not necessary any more ?
+		if (req->objcore != NULL)
+			Resp_u_storage(req);
 		VSLb_ts_req(req, "Resp", W_TIM_real(wrk));
 		http_Teardown(req->resp);
 		return (REQ_FSM_DONE);
@@ -373,6 +375,8 @@ cnt_synth(struct worker *wrk, struct req *req)
 		 */
 		HTTP_Setup(req->resp, req->ws, req->vsl, SLT_RespMethod);
 		VSB_destroy(&synth_body);
+		if (req->objcore != NULL)
+			Resp_u_storage(req);
 		req->req_step = R_STP_RESTART;
 		return (REQ_FSM_MORE);
 	}
