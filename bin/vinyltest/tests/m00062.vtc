@@ -1,0 +1,94 @@
+vtest "Test VDP cleanup consistency"
+
+server s1 {
+	rxreq
+	txresp -body "hello"
+} -start
+
+varnish v1 -vcl+backend {
+	import debug;
+
+	sub vcl_recv {
+		if (req.http.action ~ "^synth-" && req.restarts == 0) {
+			return (synth(200));
+		}
+	}
+
+	sub vcl_deliver {
+		if (req.restarts == 0) {
+			set resp.filters = " rot13";
+		}
+		if (req.http.action == "restart" && req.restarts == 0) {
+			return (restart);
+		}
+		if (req.http.action == "synth") {
+			return (synth(200));
+		}
+		if (req.http.action == "fail") {
+			return (fail);
+		}
+	}
+
+	sub vcl_synth {
+		set resp.body = "synthbody";
+		if (req.http.action == "synth-restart") {
+			set resp.filters = " rot13";
+			return (restart);
+		}
+		if (req.http.action == "synth-fail") {
+			set resp.filters = " rot13";
+			return (fail);
+		}
+		return (deliver);
+	}
+} -start
+
+client c1 {
+	txreq
+	rxresp
+	expect resp.status == 200
+	expect resp.body == "uryyb"
+} -run
+
+client c1 {
+	txreq -hdr "action: restart"
+	rxresp
+	expect resp.status == 200
+	expect resp.body == "hello"
+} -run
+
+client c1 {
+	txreq -hdr "action: synth"
+	rxresp
+	expect resp.status == 200
+	expect resp.body == "synthbody"
+} -run
+
+client c1 {
+	txreq -hdr "action: fail"
+	rxresp
+	expect resp.status == 503
+	expect resp.body == "synthbody"
+} -run
+
+client c1 {
+	txreq -hdr "action: synth-restart"
+	rxresp
+	expect resp.status == 200
+	expect resp.body == "hello"
+} -run
+
+client c1 {
+	txreq -hdr "action: synth-fail"
+	rxresp
+	expect resp.status == 500
+	expect resp.body == ""
+	expect_close
+} -run
+
+client c1 {
+	txreq
+	rxresp
+	expect resp.status == 200
+	expect resp.body == "uryyb"
+} -run
