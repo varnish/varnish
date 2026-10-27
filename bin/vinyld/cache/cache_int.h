@@ -434,6 +434,7 @@ void Req_LogHit(struct worker *, struct req *, struct objcore *, intmax_t);
 const char *Req_LogStart(const struct worker *, struct req *);
 void Req_StashObjcore(const struct req *, struct objcore **);
 int Resp_l_storage(struct req *req, const struct stevedore *stv);
+void Resp_u_storage(struct req *req);
 
 /* cache_req_body.c */
 int VRB_Ignore(struct req *);
