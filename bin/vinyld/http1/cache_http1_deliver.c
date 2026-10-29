@@ -130,8 +130,6 @@ V1D_Deliver(struct req *req, int sendbody)
 	req->acct.resp_hdrbytes += HTTP1_Write(v1l, req->resp, HTTP1_Resp);
 
 	if (sendbody) {
-		if (DO_DEBUG(DBG_FLUSH_HEAD))
-			(void)V1L_Flush(v1l);
 		if (chunked)
 			V1L_Chunked(v1l);
 		err = VDP_DeliverObj(req->vdc, req->objcore);
