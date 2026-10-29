@@ -1,0 +1,35 @@
+vtest "gunzip of a streaming cacheable object"
+
+barrier b1 cond 2
+
+server s1 {
+	rxreq
+	expect req.http.Accept-Encoding == "gzip"
+	txresp	-nolen \
+		-hdr "Transfer-encoding: chunked" \
+		-hdr "Content-Encoding: gzip"
+	barrier b1 sync
+	send "31\r\n"
+	sendhex "1f 8b 08 00 00 00 00 00 02 03 73 c9 57 30 b2 d4"
+	sendhex "53 f0 cf 2e 51 30 34 b0 32 35 b3 32 31 51 70 76"
+	sendhex "0d 51 30 32 30 32 e3 02 00 d0 b2 4c 45 1d 00 00"
+	sendhex "00"
+	send "\r\n"
+	chunkedlen 0
+} -start
+
+varnish v1 -vcl+backend {} -start
+
+client c1 {
+	txreq
+
+	rxresphdrs
+	expect resp.status == 200
+	expect resp.http.Content-Encoding == <undef>
+	barrier b1 sync
+
+	rxrespbody
+	expect resp.body == {Do 29. Okt 10:56:44 CET 2026
+}
+} -run
+
