@@ -29,7 +29,6 @@ server stest {
 	txresp -body "All good"
 } -start
 
-varnish v1 -arg "-p debug=+syncvsl -p debug=+flush_head"
 varnish v1 -arg "-p thread_pools=1 -p thread_pool_min=10"
 varnish v1 -arg "-p thread_pool_add_delay=0.01"
 varnish v1 -vcl+backend {
