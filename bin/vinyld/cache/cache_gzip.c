@@ -429,8 +429,8 @@ vdp_gunzip_bytes(struct vdp_ctx *vdc, enum vdp_action act, void **priv,
 	CAST_OBJ_NOTNULL(vg, *priv, VGZ_MAGIC);
 	AN(vg->m_buf);
 
-	if (len == 0 && act == VDP_FLUSH)
-		VDP_bytes(vdc, VDP_FLUSH, NULL, 0);
+	if (len == 0 && act == VDP_FLUSH && VDP_bytes(vdc, VDP_FLUSH, NULL, 0))
+		return (vdc->retval);
 
 	if (len == 0)
 		return (0);
