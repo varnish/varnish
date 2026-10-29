@@ -674,7 +674,6 @@ sml_ai_init(struct worker *wrk, struct objcore *oc, struct ws *ws,
 	hdl->stv = oc->stobj->stevedore;
 	CHECK_OBJ_NOTNULL(hdl->stv, STEVEDORE_MAGIC);
 
-
 	hdl->qe.magic = VAI_Q_MAGIC;
 	hdl->qe.cb = notify;
 	hdl->qe.hdl = hdl;
@@ -686,9 +685,7 @@ sml_ai_init(struct worker *wrk, struct objcore *oc, struct ws *ws,
 		CHECK_OBJ_ORNULL(hdl->st, STORAGE_MAGIC);
 		return (hdl);
 	}
-	/* we only initialize notifications if we have a boc, so
-	 * any wrong attempt triggers magic checks.
-	 */
+
 	hdl->preamble.vai_lease = sml_ai_lease_boc;
 	if ((hdl->oc->flags & OC_F_TRANSIENT) != 0)
 		hdl->preamble.vai_return = sml_ai_return;
