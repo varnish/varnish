@@ -10,7 +10,6 @@ server s0 {
 } -dispatch
 
 varnish v1 -arg {-a TCP=${localhost}:0 -a "UDS=${tmpdir}/v1.sock"}
-varnish v1 -cliok "param.set debug +flush_head"
 varnish v1 -cliok "param.set timeout_idle 1"
 varnish v1 -vcl+backend { } -start
 
