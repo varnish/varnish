@@ -147,8 +147,6 @@ vcl_acl_cmp(const struct acl_e *ae1, const struct acl_e *ae2)
 		if (ae1->mask == ae2->mask)
 			CMPA(a1, a2);
 		CMP(ACL_GT, a1, a2);
-	} else if (ae1->mask == ae2->mask) {
-		CMPA(*p1, *p2);
 	}
 	/* Long mask is less than short mask */
 	CMP(ACL_CONTAINS, ae2->mask, ae1->mask);
