@@ -617,7 +617,8 @@ vcc_acl_emit_tokens(const struct vcc *tl, const struct acl_e *ae)
  */
 
 static unsigned
-vcc_acl_emit_tables(const struct vcc *tl, unsigned n, const char *name)
+vcc_acl_emit_tables(const struct vcc *tl, unsigned n, const char *name,
+    const char *rname)
 {
 	struct acl_e *ae;
 	unsigned rv = sizeof(ae->data) + 3;
@@ -625,7 +626,7 @@ vcc_acl_emit_tables(const struct vcc *tl, unsigned n, const char *name)
 	size_t sz;
 
 	Fh(tl, 0, "\nstatic unsigned char acl_tbl_%s[%u*%u] = {\n",
-	    name, n, rv);
+	    rname, n, rv);
 	VRBT_FOREACH(ae, acl_tree, &tl->acl->acl_tree) {
 		if (ae->overlapped)
 			continue;
@@ -643,7 +644,7 @@ vcc_acl_emit_tables(const struct vcc *tl, unsigned n, const char *name)
 	Fh(tl, 0, "};\n");
 	if (tl->acl->flag_log) {
 		Fh(tl, 0, "\nstatic const char *acl_str_%s[%d] = {\n",
-		    name, n);
+		    rname, n);
 		VRBT_FOREACH(ae, acl_tree, &tl->acl->acl_tree) {
 			if (ae->overlapped)
 				continue;
@@ -701,7 +702,7 @@ vcc_acl_emit(struct vcc *tl, const struct symbol *sym)
 		no = n;
 
 	if (no < n)
-		nw = vcc_acl_emit_tables(tl, n - no, sym->rname);
+		nw = vcc_acl_emit_tables(tl, n - no, sym->name, sym->rname);
 
 
 	Fh(tl, 0, "\nstatic int v_matchproto_(acl_match_f)\n");
@@ -791,7 +792,7 @@ vcc_acl_emit(struct vcc *tl, const struct symbol *sym)
 			Fh(tl, 0, "\t\tacl_str_%s,\n", sym->rname);
 		else
 			Fh(tl, 0, "\t\tNULL,\n");
-		Fh(tl, 0, "\t\t\"NO MATCH %s\"\n\t    )\n\t);\n", sym->name);
+		Fh(tl, 0, "\t\t\"NO_MATCH %s\"\n\t    )\n\t);\n", sym->name);
 	} else {
 		/* Deny by default */
 		if (tl->acl->flag_log)
