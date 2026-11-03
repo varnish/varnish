@@ -96,3 +96,40 @@ client c3 {
 } -run
 
 logexpect l1 -wait
+
+# A +table ACL logs the same records as a compiled one
+varnish v1 -vcl {
+	backend be none;
+
+	acl acl9 +table +log {
+		"10.0.0.0"/8;
+		"127.0.0.0"/8;
+	}
+
+	acl acl10 +table +log {
+		"10.0.0.0"/8;
+		"192.168.0.0"/16;
+	}
+
+	sub vcl_recv {
+		if (client.ip ~ acl9 && !(client.ip ~ acl10)) {
+			return (synth(200));
+		}
+		return (synth(403));
+	}
+}
+
+logexpect l2 -v v1 -g vxid -q "ReqMethod" {
+	expect * * VCL_call	RECV
+	expect 0 = VCL_acl	{^\QMATCH acl9 "127.0.0.0"/8\E$}
+	expect 0 = VCL_acl	{^\QNO_MATCH acl10\E$}
+	expect 0 = VCL_return	synth
+} -start
+
+client c4 {
+	txreq
+	rxresp
+	expect resp.status == 200
+} -run
+
+logexpect l2 -wait
