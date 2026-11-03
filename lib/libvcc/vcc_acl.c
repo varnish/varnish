@@ -71,7 +71,7 @@ struct acl_e {
 	VRBT_ENTRY(acl_e)	branch;
 	unsigned char		data[ACL_MAXADDR];
 	char			*addr;
-	const char		*fixed;
+	char			*fixed;
 	struct token		*t_addr;
 	struct token		*t_mask;
 };
@@ -117,6 +117,7 @@ vcl_acl_free(struct acl_e **aep)
 
 	TAKE_OBJ_NOTNULL(a, aep, VCC_ACL_E_MAGIC);
 	free(a->addr);
+	free(a->fixed);
 	FREE_OBJ(a);
 }
 
@@ -277,7 +278,7 @@ vcl_acl_fold(struct vcc *tl, struct acl_e **l, struct acl_e **r)
 			break;
 		case ACL_LEFT:
 			(*l)->mask--;
-			(*l)->fixed = "folded";
+			REPLACE((*l)->fixed, "folded");
 			if (tl->acl->flag_fold_report) {
 				VSB_cat(tl->sb, "ACL entry:\n");
 				vcc_ErrWhere(tl, (*l)->t_addr);
@@ -292,6 +293,8 @@ vcl_acl_fold(struct vcc *tl, struct acl_e **l, struct acl_e **r)
 			FREE_OBJ(*r);
 			VRBT_REMOVE(acl_tree, &tl->acl->acl_tree, *l);
 			vcc_acl_insert_entry(tl, l);
+			if (*l != NULL)
+				vcl_acl_free(l);
 			return;
 		default:
 			INCOMPL();
