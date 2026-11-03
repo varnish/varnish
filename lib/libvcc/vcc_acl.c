@@ -593,6 +593,9 @@ vcc_acl_emit_tokens(const struct vcc *tl, const struct acl_e *ae)
 		if (t->tok == CSTR) {
 			Fh(tl, 0, "%s\"\\\"\" ", sep);
 			EncToken(tl->fh, t);
+			/* vcc_acl_entry() cut the "addr/mask" form at the / */
+			if (t == ae->t_mask)
+				Fh(tl, 0, " \"/%u\"", ae->mask - 8);
 			Fh(tl, 0, " \"\\\"\"");
 		} else if (t == ae->t_mask) {
 			Fh(tl, 0, " \"%u\"", ae->mask - 8);
