@@ -66,3 +66,33 @@ varnish v1 -errvcl {Conflicting ACL entries} {
 		if (client.ip ~ acl1) {}
 	}
 }
+
+# An "addr/mask" entry is logged with its mask
+varnish v1 -vcl {
+	backend be none;
+
+	acl acl6 +log {
+		"127.0.0.0/8";
+	}
+
+	sub vcl_recv {
+		if (client.ip ~ acl6) {
+			return (synth(200));
+		}
+		return (synth(403));
+	}
+}
+
+logexpect l1 -v v1 -g vxid -q "ReqMethod" {
+	expect * * VCL_call	RECV
+	expect 0 = VCL_acl	{^\QMATCH acl6 "127.0.0.0/8"\E$}
+	expect 0 = VCL_return	synth
+} -start
+
+client c3 {
+	txreq
+	rxresp
+	expect resp.status == 200
+} -run
+
+logexpect l1 -wait
