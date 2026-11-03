@@ -371,6 +371,10 @@ vcc_acl_add_entry(struct vcc *tl, const struct acl_e *ae, int l,
 	AN(aen->addr);
 
 	aen->fixed = vcc_acl_chk(tl, ae, l, u, fam);
+	if (tl->err) {
+		vcl_acl_free(&aen);
+		return;
+	}
 
 	/* We treat family as part of address, it saves code */
 	assert(fam <= 0xff);
