@@ -133,3 +133,17 @@ client c4 {
 } -run
 
 logexpect l2 -wait
+
+# A fold warning must not clear a pedantic error on the same entry
+varnish v1 -errvcl {Non-zero bits in masked part} {
+	backend be none;
+
+	acl acl11 +pedantic {
+		"1.2.3.0"/24;
+		"1.2.3.68"/26;
+	}
+
+	sub vcl_recv {
+		if (client.ip ~ acl11) {}
+	}
+}
