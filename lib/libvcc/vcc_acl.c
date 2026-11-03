@@ -102,6 +102,8 @@ static void vcc_acl_insert_entry(struct vcc *, struct acl_e **);
 
 #define CMPA(a, b)							\
 	do {								\
+		if ((a) == (b))						\
+			break;						\
 		if (((a) | 1) == (b))					\
 			return (ACL_LEFT);				\
 		else if (((b) | 1) == (a))				\
