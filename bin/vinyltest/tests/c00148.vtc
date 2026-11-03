@@ -1,0 +1,68 @@
+vtest "ACL folding, logging and pedantic corner cases"
+
+# Duplicate entries must not be folded into a wider network
+varnish v1 -vcl {
+	import std;
+
+	backend be none;
+
+	acl acl1 {
+		# duplicated network with an odd last mask bit
+		"182.224.177.0"/24;
+		"182.224.177.0"/24;
+
+		# duplicated odd addresses must not fold into a /31
+		"45.134.101.129";
+		"45.134.101.129";
+		"217.79.6.41";
+		"217.79.6.42";
+		"217.79.6.41";
+
+		# duplicated even address, genuinely adjacent to the next
+		"121.66.144.140";
+		"121.66.144.140";
+		"121.66.144.141";
+	}
+
+	sub vcl_recv {
+		return (synth(200));
+	}
+
+	sub vcl_synth {
+		set resp.http.m1 = std.ip("182.224.177.200", "0.0.0.0") ~ acl1;
+		set resp.http.m2 = std.ip("182.224.176.1", "0.0.0.0") ~ acl1;
+		set resp.http.m3 = std.ip("45.134.101.129", "0.0.0.0") ~ acl1;
+		set resp.http.m4 = std.ip("45.134.101.128", "0.0.0.0") ~ acl1;
+		set resp.http.m5 = std.ip("217.79.6.40", "0.0.0.0") ~ acl1;
+		set resp.http.m6 = std.ip("217.79.6.43", "0.0.0.0") ~ acl1;
+		set resp.http.m7 = std.ip("121.66.144.141", "0.0.0.0") ~ acl1;
+		set resp.http.m8 = std.ip("121.66.144.142", "0.0.0.0") ~ acl1;
+	}
+} -start
+
+client c1 {
+	txreq
+	rxresp
+	expect resp.http.m1 == true
+	expect resp.http.m2 == false
+	expect resp.http.m3 == true
+	expect resp.http.m4 == false
+	expect resp.http.m5 == false
+	expect resp.http.m6 == false
+	expect resp.http.m7 == true
+	expect resp.http.m8 == false
+} -run
+
+# A duplicated odd address with opposite polarity is a conflict
+varnish v1 -errvcl {Conflicting ACL entries} {
+	backend be none;
+
+	acl acl1 {
+		"10.6.0.1";
+		! "10.6.0.1";
+	}
+
+	sub vcl_recv {
+		if (client.ip ~ acl1) {}
+	}
+}
