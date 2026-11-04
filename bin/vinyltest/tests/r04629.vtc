@@ -1,0 +1,74 @@
+vtest "A failed fetch is not delivered as a complete response"
+
+barrier b1 sock 2 -cyclic
+
+server s1 {
+	rxreq
+	txresp -nolen -hdr "Transfer-Encoding: chunked"
+	barrier b1 sync
+	# closes without sending a chunk
+} -start
+
+varnish v1 -vcl+backend {
+	import vtc;
+
+	sub vcl_deliver {
+		if (req.http.wait) {
+			# let the fetch fail before transmit
+			vtc.barrier_sync("${b1_sock}");
+			vtc.sleep(1s);
+		}
+	}
+} -start
+
+# HTTP/1, failure before transmit: no last-chunk
+client c1 {
+	txreq -hdr "wait: 1"
+	rxresphdrs
+	expect resp.status == 200
+	expect resp.http.Transfer-Encoding == "chunked"
+	expect_close
+} -run
+
+varnish v1 -expect fetch_failed == 1
+varnish v1 -expect sc_tx_error == 1
+
+varnish v1 -cliok "param.set feature +http2"
+
+# HTTP/2, failure before transmit: RST_STREAM, not END_STREAM
+server s1 -start
+
+client c2 {
+	stream 1 {
+		txreq -hdr "wait" "1"
+		rxhdrs
+		expect resp.status == 200
+		rxrst
+		expect rst.err == INTERNAL_ERROR
+	} -run
+} -run
+
+varnish v1 -expect fetch_failed == 2
+
+# HTTP/2, failure while the client streams: RST_STREAM after the data
+server s1 {
+	rxreq
+	txresp -nolen -hdr "Transfer-Encoding: chunked"
+	chunkedlen 3
+	delay 1
+	# closes without the last chunk
+} -start
+
+client c3 {
+	stream 1 {
+		txreq
+		rxhdrs
+		expect resp.status == 200
+		rxdata
+		expect resp.bodylen == 3
+		rxrst
+		expect rst.err == INTERNAL_ERROR
+	} -run
+} -run
+
+varnish v1 -expect fetch_failed == 3
