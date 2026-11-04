@@ -14,6 +14,9 @@ varnish v1 -vcl+backend {
 	import vtc;
 
 	sub vcl_deliver {
+		if (req.url == "/stream") {
+			return (deliver);
+		}
 		# Make sure we are streaming and give the backend time to error out
 		vtc.barrier_sync("${b1_sock}");
 		vtc.sleep(1s);
@@ -27,3 +30,25 @@ client c1 {
 	recv 5
 	expect_close
 } -run
+
+varnish v1 -expect sc_tx_error == 1
+
+# The same error while the client is streaming closes for the same reason
+barrier b2 cond 2
+
+server s1 {
+	rxreq
+	txresp -nolen -hdr "Content-Length: 10"
+	barrier b2 sync
+	# Early connection close error
+} -start
+
+client c2 {
+	txreq -url /stream
+	rxresphdrs
+	expect resp.http.Content-Length == "10"
+	barrier b2 sync
+	expect_close
+} -run
+
+varnish v1 -expect sc_tx_error == 2
