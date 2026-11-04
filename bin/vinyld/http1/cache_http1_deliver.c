@@ -141,8 +141,12 @@ V1D_Deliver(struct req *req, int sendbody)
 
 	req->acct.resp_bodybytes += VDP_Close(req->vdc, req->objcore, req->boc);
 
-	if (sc == SC_NULL && err && req->sp->fd >= 0)
-		sc = SC_REM_CLOSE;
+	if (sc == SC_NULL && err && req->sp->fd >= 0) {
+		if (req->objcore->flags & OC_F_FAILED)
+			sc = SC_TX_ERROR;
+		else
+			sc = SC_REM_CLOSE;
+	}
 	if (sc != SC_NULL)
 		Req_Fail(req, sc);
 	return (VTR_D_DONE);
