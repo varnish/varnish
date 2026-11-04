@@ -1,34 +1,26 @@
 vtest "A backend connection error gets returned as a valid short response"
 
-barrier b1 sock 2
+barrier b1a cond 2
+barrier b1b cond 2
 
 server s1 {
 	rxreq
 	txresp -nolen -hdr "Content-Length: 10"
-	barrier b1 sync
-	send "12345"
+	barrier b1a sync
+	send "123456"
+	barrier b1b sync
 	# Early connection close error
 } -start
 
-varnish v1 -vcl+backend {
-	import vtc;
-
-	sub vcl_deliver {
-		if (req.url == "/stream") {
-			return (deliver);
-		}
-		# Make sure we are streaming and give the backend time to error out
-		vtc.barrier_sync("${b1_sock}");
-		vtc.sleep(1s);
-	}
-} -start
+varnish v1 -vcl+backend {} -start
 
 client c1 {
 	txreq
 	rxresphdrs
 	expect resp.http.Content-Length == "10"
-	recv 5
-	expect_close
+	barrier b1a sync
+	recv 6
+	barrier b1b sync
 } -run
 
 varnish v1 -expect sc_tx_error == 1
