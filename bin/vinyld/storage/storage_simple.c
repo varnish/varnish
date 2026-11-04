@@ -431,6 +431,16 @@ sml_ai_lease_simple(struct worker *wrk, vai_hdl vhdl, struct vscarab *scarab)
 	return (r);
 }
 
+static int
+sml_ai_lease_fail(struct worker *wrk, vai_hdl vhdl, struct vscarab *scarab)
+{
+	(void) wrk;
+	(void) vhdl;
+	(void) scarab;
+
+	return (-EPIPE);
+}
+
 /*
  * on leases while streaming (with a boc):
  *
@@ -680,6 +690,10 @@ sml_ai_init(struct worker *wrk, struct objcore *oc, struct ws *ws,
 	hdl->qe.priv = notify_priv;
 
 	hdl->boc = HSH_RefBoc(oc);
+	if (hdl->boc == NULL && oc->flags & OC_F_FAILED) {
+		hdl->preamble.vai_lease = sml_ai_lease_fail;
+		return (hdl);
+	}
 	if (hdl->boc == NULL) {
 		hdl->st = VTAILQ_LAST(&hdl->obj->list, storagehead);
 		CHECK_OBJ_ORNULL(hdl->st, STORAGE_MAGIC);
