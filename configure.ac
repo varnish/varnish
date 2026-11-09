@@ -295,11 +295,6 @@ if test "x$UBSAN_FLAGS$TSAN_FLAGS$ASAN_FLAGS$MSAN_FLAGS" != "x"; then
 	CFLAGS="${CFLAGS} -Werror=unused-command-line-argument"
 	AX_CHECK_LINK_FLAG([-pie], [SAN_LDFLAGS=-pie])
 	CFLAGS=$save_CFLAGS
-	case $CC in
-	gcc*)
-		SAN_CFLAGS="$SAN_CFLAGS -fuse-ld=gold"
-		;;
-	esac
 	CFLAGS="$CFLAGS $SAN_CFLAGS"
 	LDFLAGS="$LDFLAGS $SAN_LDFLAGS"
 fi
