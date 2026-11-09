@@ -721,8 +721,6 @@ VSM_Init(void)
 	   problems with regard to readers on that event visible */
 	vsl_segment_n = UINT_MAX - (VSL_SEGMENTS - 1);
 	AZ(vsl_segment_n % VSL_SEGMENTS);
-	vsl_ptr = vsl_head->log;
-	*vsl_ptr = VSL_ENDMARKER;
 
 	memset(vsl_head, 0, sizeof *vsl_head);
 	vsl_head->segsize = vsl_segsize;
@@ -730,6 +728,10 @@ VSM_Init(void)
 	vsl_head->segment_n = vsl_segment_n;
 	for (u = 1; u < VSL_SEGMENTS; u++)
 		vsl_head->offset[u] = -1;
+
+	vsl_ptr = vsl_head->log;
+	*vsl_ptr = VSL_ENDMARKER;
+
 	VWMB();
 	vmemcpy(vsl_head->marker, VSL_HEAD_MARKER, sizeof vsl_head->marker);
 }
