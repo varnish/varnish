@@ -52,11 +52,11 @@ struct acl {
 	unsigned		magic;
 #define VCC_ACL_MAGIC		0xb9fb3cd0
 
-	int			flag_log;
-	int			flag_fold;
-	int			flag_fold_report;
-	int			flag_pedantic;
-	int			flag_table;
+	unsigned		flag_log:1;
+	unsigned		flag_fold:1;
+	unsigned		flag_fold_report:1;
+	unsigned		flag_pedantic:1;
+	unsigned		flag_table:1;
 
 	struct acl_tree		acl_tree;
 };
@@ -64,12 +64,12 @@ struct acl {
 struct acl_e {
 	unsigned		magic;
 #define VCC_ACL_E_MAGIC	0xcac81e23
+	uint8_t			mask;
+	unsigned		not:1;
+	unsigned		para:1;
+	unsigned		overlapped:1;
 	VRBT_ENTRY(acl_e)	branch;
 	unsigned char		data[ACL_MAXADDR];
-	unsigned		mask;
-	unsigned		not;
-	unsigned		para;
-	unsigned		overlapped;
 	char			*addr;
 	const char		*fixed;
 	struct token		*t_addr;
@@ -818,7 +818,7 @@ vcc_parseAclFold(struct vcc *tl, int sign)
 	acl = tl->acl;
 	CHECK_OBJ_NOTNULL(acl, VCC_ACL_MAGIC);
 
-	acl->flag_fold = sign;
+	acl->flag_fold = sign ? 1 : 0;
 	acl->flag_fold_report = 1;
 	vcc_NextToken(tl);
 	if (tl->t->tok != '(')
@@ -848,7 +848,7 @@ vcc_parseAclFold(struct vcc *tl, int sign)
 		return;
 	}
 
-	acl->flag_fold_report = sign;
+	acl->flag_fold_report = sign ? 1 : 0;
 
 	vcc_NextToken(tl);
 	SkipToken(tl, ')');
@@ -859,6 +859,7 @@ vcc_ParseAcl(struct vcc *tl)
 {
 	struct symbol *sym;
 	int sign;
+	unsigned flag;
 	struct acl acl[1];
 
 	INIT_OBJ(acl, VCC_ACL_MAGIC);
@@ -885,18 +886,19 @@ vcc_ParseAcl(struct vcc *tl)
 		}
 		if (sign < 0)
 			break;
+		flag = sign ? 1 : 0;
 		if (vcc_IdIs(tl->t, "log")) {
-			acl->flag_log = sign;
+			acl->flag_log = flag;
 			vcc_NextToken(tl);
 		} else if (vcc_IdIs(tl->t, "fold")) {
-			vcc_parseAclFold(tl, sign);
+			vcc_parseAclFold(tl, flag);
 			if (tl->err)
 				return;
 		} else if (vcc_IdIs(tl->t, "pedantic")) {
-			acl->flag_pedantic = sign;
+			acl->flag_pedantic = flag;
 			vcc_NextToken(tl);
 		} else if (vcc_IdIs(tl->t, "table")) {
-			acl->flag_table = sign;
+			acl->flag_table = flag;
 			vcc_NextToken(tl);
 		} else {
 			VSB_cat(tl->sb, "Unknown ACL flag. " FLAGS_MSG);
