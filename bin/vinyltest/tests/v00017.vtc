@@ -24,6 +24,15 @@ varnish v1 -vcl {
 varnish v1 -errvcl {Conflicting ACL entries:} {
 	backend b { .host = "${localhost}"; }
 	acl a {
+		"1::2";
+		!"1::2";
+	}
+	sub vcl_recv { if (client.ip ~ a) { return(pass); } }
+}
+
+varnish v1 -errvcl {Conflicting ACL entries:} {
+	backend b { .host = "${localhost}"; }
+	acl a {
 		"1.2.3.4";
 		!"1.2.3.4";
 	}
