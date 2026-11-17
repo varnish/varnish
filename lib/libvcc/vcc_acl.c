@@ -65,6 +65,7 @@ struct acl_e {
 	unsigned		magic;
 #define VCC_ACL_E_MAGIC	0xcac81e23
 	uint8_t			mask;
+	uint8_t			omask;	// to restore for reporting
 	unsigned		not:1;
 	unsigned		para:1;
 	unsigned		overlapped:1;
@@ -74,6 +75,7 @@ struct acl_e {
 	char			*fixed;
 	struct token		*t_addr;
 	struct token		*t_mask;
+	struct acl_tree		supersedes;
 };
 
 enum acl_cmp_e {
@@ -179,11 +181,36 @@ VRBT_GENERATE_NEXT(acl_tree, acl_e, branch, static)
 VRBT_GENERATE_PREV(acl_tree, acl_e, branch, static)
 
 static void
+acl_acl_entry_supersedes(struct acl_e *e, struct acl_e **sp)
+{
+	struct acl_e *r, *s, *next;
+
+	CHECK_OBJ_NOTNULL(e, VCC_ACL_E_MAGIC);
+	TAKE_OBJ_NOTNULL(s, sp, VCC_ACL_E_MAGIC);
+
+	// flatten hierarchy
+	if (VRBT_EMPTY(&e->supersedes)) {
+		VRBT_ROOT(&e->supersedes) = VRBT_ROOT(&s->supersedes);
+		VRBT_INIT(&s->supersedes);
+	} else {
+		VRBT_FOREACH_SAFE(r, acl_tree, &s->supersedes, next) {
+			VRBT_REMOVE(acl_tree, &s->supersedes, r);
+			AZ(VRBT_INSERT(acl_tree, &e->supersedes, r));
+		}
+	}
+	s->mask = s->omask;
+	AZ(VRBT_INSERT(acl_tree, &e->supersedes, s));
+}
+
+static void
 vcl_acl_free(struct acl_e **aep)
 {
-	struct acl_e *a;
+	struct acl_e *a, *s, *next;
 
 	TAKE_OBJ_NOTNULL(a, aep, VCC_ACL_E_MAGIC);
+	VRBT_FOREACH_SAFE(s, acl_tree, &a->supersedes, next)
+		vcl_acl_free(&s);
+
 	free(a->addr);
 	free(a->fixed);
 	FREE_OBJ(a);
@@ -246,6 +273,7 @@ vcc_acl_chk(struct vcc *tl, const struct acl_e *ae, const int l,
 static void
 vcl_acl_fold(struct vcc *tl)
 {
+	char t[VTCP_ADDRBUFSIZE + 20];	// enough space for "folded addr/mask"
 	struct acl *acl;
 	struct acl_e *l, *r;
 	enum acl_cmp_e cmp;
@@ -281,32 +309,16 @@ vcl_acl_fold(struct vcc *tl)
 			r = VRBT_PREV(acl_tree, &acl->acl_tree, r);
 			break;
 		case ACL_CONTAINED:
-			if (tl->acl->flag_fold_report) {
-				VSB_cat(tl->sb, "ACL entry:\n");
-				vcc_ErrWhere(tl, r->t_addr);
-				VSB_cat(tl->sb, "supersedes / removes:\n");
-				vcc_ErrWhere(tl, l->t_addr);
-				vcc_Warn(tl);
-			}
 			VRBT_REMOVE(acl_tree, &tl->acl->acl_tree, l);
-			vcl_acl_free(&l);
+			acl_acl_entry_supersedes(r, &l);
 			// keep r, re-test against the next l
 			break;
 		case ACL_LEFT:
 			l->mask--;
-			REPLACE(l->fixed, "folded");
-			if (tl->acl->flag_fold_report) {
-				VSB_cat(tl->sb, "ACL entry:\n");
-				vcc_ErrWhere(tl, l->t_addr);
-				VSB_cat(tl->sb, "left of:\n");
-				vcc_ErrWhere(tl, r->t_addr);
-				VSB_printf(tl->sb, "removing the latter and "
-				    "expanding mask of the former by one to "
-				    "/%u\n", l->mask - 8);
-				vcc_Warn(tl);
-			}
+			bprintf(t, "folded: %s/%d", l->addr, l->mask - 8);
+			REPLACE(l->fixed, t);
 			VRBT_REMOVE(acl_tree, &tl->acl->acl_tree, r);
-			vcl_acl_free(&r);
+			acl_acl_entry_supersedes(l, &r);
 			VRBT_REMOVE(acl_tree, &tl->acl->acl_tree, l);
 
 			// we keep l, but re-insert for conflict check with other polarity
@@ -328,6 +340,29 @@ vcl_acl_fold(struct vcc *tl)
 		default:
 			WRONG("cmp value");
 		}
+	}
+	if (tl->err)
+		return;
+	if (! tl->acl->flag_fold_report)
+		return;
+	VRBT_FOREACH(l, acl_tree, &tl->acl->acl_tree) {
+		if (VRBT_EMPTY(&l->supersedes))
+			continue;
+		if (l->fixed != NULL)
+			VSB_printf(tl->sb, "\nACL entry %s\n", l->fixed);
+		else {
+			VSB_cat(tl->sb, "\nACL entry:\n");
+			vcc_ErrWhere(tl, l->t_addr);
+		}
+		VSB_cat(tl->sb, "supersedes / removes:\n");
+
+		VSB_indent(tl->sb, 4);
+		if (l->fixed != NULL)
+			vcc_ErrWhere(tl, l->t_addr);
+		VRBT_FOREACH(r, acl_tree, &l->supersedes)
+			vcc_ErrWhere(tl, r->t_addr);
+		vcc_Warn(tl);
+		VSB_indent(tl->sb, -4);
 	}
 }
 
@@ -378,6 +413,7 @@ vcc_acl_add_entry(struct vcc *tl, const struct acl_e *ae, int l,
 	*aen = *ae;
 	aen->addr = strdup(ae->addr);
 	AN(aen->addr);
+	VRBT_INIT(&aen->supersedes);
 
 	aen->fixed = vcc_acl_chk(tl, ae, l, u, fam);
 	if (tl->err) {
@@ -389,6 +425,7 @@ vcc_acl_add_entry(struct vcc *tl, const struct acl_e *ae, int l,
 	assert(fam <= 0xff);
 	aen->data[0] = fam & 0xff;
 	aen->mask += 8;
+	aen->omask = aen->mask;
 
 	assert(l + 1UL <= sizeof aen->data);
 	memcpy(aen->data + 1L, u, l);
