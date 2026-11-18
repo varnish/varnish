@@ -299,7 +299,7 @@ vcl_acl_fold(struct vcc *tl)
 		CHECK_OBJ(l, VCC_ACL_E_MAGIC);
 		CHECK_OBJ(r, VCC_ACL_E_MAGIC);
 
-		if (l->not || r->not)
+		if (l->not != r->not)
 			cmp = ACL_LT;	// continue with prev r
 		else
 			cmp = vcl_acl_cmp(l, r);
