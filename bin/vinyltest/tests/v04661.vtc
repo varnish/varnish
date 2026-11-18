@@ -1,0 +1,16 @@
+vtest "VCLI crash"
+
+server s1 {
+	rxreq
+	txresp
+} -start
+
+varnish v1 -vcl+backend { } -start
+
+varnish v1 -clierr 100 {a a a a a a a a a a a a a a "}
+
+client c1 {
+	txreq 
+	rxresp
+	expect resp.status == 200
+} -run
