@@ -266,7 +266,7 @@ VAV_ParseTxt(const char *b, const char *e, int *argc, int flag)
 			argv[nargv] = VAV_BackSlashDecode(p, b);
 			assert(argv[nargv] != NULL);
 		}
-		nargv++;
+		argv[++nargv] = NULL;
 		if (b < e)
 			b++;
 	}
