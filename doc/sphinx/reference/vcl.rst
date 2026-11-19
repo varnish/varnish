@@ -353,9 +353,9 @@ individually:
   folded (e.g.  if both 1.2.3.0/25 and 1.2.3.128/25 are added, they will be
   folded to 1.2.3.0/24).
 
-  Skip and fold operations on VCL entries are output as warnings
-  during VCL compilation as entries from the VCL are processed in
-  order.
+  Skip and fold operations on ACL entries are output as warnings
+  during VCL compilation, once all the entries of the ACL are known,
+  unless the `-report` sub-flag is also given (see below).
 
   Logging under the ``VCL_acl`` tag can change with this parameter
   enabled: Matches on skipped subnet entries are now logged as matches
@@ -364,7 +364,8 @@ individually:
   original ACL as defined in VCL. Such log entries are marked by
   ``fixed: folded``.
 
-  Negated ACL entries are never folded.
+  Negated ACL entries are never folded, and entries are not skipped
+  or folded when that would change whether an address matches.
 
 VCL objects
 -----------

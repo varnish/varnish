@@ -244,71 +244,97 @@ vcc_acl_chk(struct vcc *tl, const struct acl_e *ae, const int l,
 }
 
 static void
-vcl_acl_fold(struct vcc *tl, struct acl_e **l, struct acl_e **r)
+vcl_acl_fold(struct vcc *tl)
 {
+	struct acl *acl;
+	struct acl_e *l, *r;
 	enum acl_cmp_e cmp;
 
-	AN(l);
-	AN(r);
-	CHECK_OBJ_NOTNULL(*l, VCC_ACL_E_MAGIC);
-	CHECK_OBJ_NOTNULL(*r, VCC_ACL_E_MAGIC);
+	acl = tl->acl;
+	CHECK_OBJ_NOTNULL(acl, VCC_ACL_MAGIC);
 
-	if ((*l)->not || (*r)->not)
-		return;
+	AN(acl->flag_fold);
 
-	cmp = vcl_acl_cmp(*l, *r);
+	/*
+	 * we iterate the tree right to left, least specific to most specific,
+	 * such that we hit ACL_CONTAINED before ACL_LEFT, rather than the other
+	 * way around. This avoids folds of adjacent networks which could later
+	 * end up as a conflict
+	 *
+	 * r is set initially and from the switch/case body, so the for loop
+	 * only sets l
+	 */
+	r = VRBT_MAX(acl_tree, &acl->acl_tree);
+	for (l = r ? VRBT_PREV(acl_tree, &acl->acl_tree, r) : NULL;
+	     tl->err == 0 && l != NULL && r != NULL;
+	     l = r ? VRBT_PREV(acl_tree, &acl->acl_tree, r) : NULL) {
+		CHECK_OBJ(l, VCC_ACL_E_MAGIC);
+		CHECK_OBJ(r, VCC_ACL_E_MAGIC);
 
-	assert(cmp < 0);
-	if (cmp == ACL_LT)
-		return;
+		if (l->not || r->not)
+			cmp = ACL_LT;	// continue with prev r
+		else
+			cmp = vcl_acl_cmp(l, r);
 
-	do {
 		switch (cmp) {
+		case ACL_LT:
+			r = VRBT_PREV(acl_tree, &acl->acl_tree, r);
+			break;
 		case ACL_CONTAINED:
 			if (tl->acl->flag_fold_report) {
 				VSB_cat(tl->sb, "ACL entry:\n");
-				vcc_ErrWhere(tl, (*r)->t_addr);
+				vcc_ErrWhere(tl, r->t_addr);
 				VSB_cat(tl->sb, "supersedes / removes:\n");
-				vcc_ErrWhere(tl, (*l)->t_addr);
+				vcc_ErrWhere(tl, l->t_addr);
 				vcc_Warn(tl);
 			}
-			VRBT_REMOVE(acl_tree, &tl->acl->acl_tree, *l);
-			FREE_OBJ(*l);
-			*l = VRBT_PREV(acl_tree, &tl->acl->acl_tree, *r);
+			VRBT_REMOVE(acl_tree, &tl->acl->acl_tree, l);
+			vcl_acl_free(&l);
+			// keep r, re-test against the next l
 			break;
 		case ACL_LEFT:
-			(*l)->mask--;
-			REPLACE((*l)->fixed, "folded");
+			l->mask--;
+			REPLACE(l->fixed, "folded");
 			if (tl->acl->flag_fold_report) {
 				VSB_cat(tl->sb, "ACL entry:\n");
-				vcc_ErrWhere(tl, (*l)->t_addr);
+				vcc_ErrWhere(tl, l->t_addr);
 				VSB_cat(tl->sb, "left of:\n");
-				vcc_ErrWhere(tl, (*r)->t_addr);
+				vcc_ErrWhere(tl, r->t_addr);
 				VSB_printf(tl->sb, "removing the latter and "
 				    "expanding mask of the former by one to "
-				    "/%u\n", (*l)->mask - 8);
+				    "/%u\n", l->mask - 8);
 				vcc_Warn(tl);
 			}
-			VRBT_REMOVE(acl_tree, &tl->acl->acl_tree, *r);
-			FREE_OBJ(*r);
-			VRBT_REMOVE(acl_tree, &tl->acl->acl_tree, *l);
-			vcc_acl_insert_entry(tl, l);
-			if (*l != NULL)
-				vcl_acl_free(l);
-			return;
-		default:
-			INCOMPL();
-		}
-		if (*l == NULL || *r == NULL || (*l)->not || (*r)->not)
+			VRBT_REMOVE(acl_tree, &tl->acl->acl_tree, r);
+			vcl_acl_free(&r);
+			VRBT_REMOVE(acl_tree, &tl->acl->acl_tree, l);
+
+			// we keep l, but re-insert for conflict check with other polarity
+			// if we hit a duplicate, it must be a conflict
+			r = l;
+			vcc_acl_insert_entry(tl, &r);
+			if (r != NULL) {
+				AN(tl->err);
+				vcl_acl_free(&r);
+				return;
+			}
+			// re-check with next for a follow up fold
+			r = VRBT_NEXT(acl_tree, &acl->acl_tree, l);
+			if (r == NULL)
+				r = l;
+			AN(r);
+
 			break;
-		cmp = vcl_acl_cmp(*l, *r);
-	} while (cmp != ACL_LT);
+		default:
+			WRONG("cmp value");
+		}
+	}
 }
 
 static void
 vcc_acl_insert_entry(struct vcc *tl, struct acl_e **aenp)
 {
-	struct acl_e *ae2, *l, *r;
+	struct acl_e *ae2;
 
 	CHECK_OBJ_NOTNULL(*aenp, VCC_ACL_E_MAGIC);
 	ae2 = VRBT_INSERT(acl_tree, &tl->acl->acl_tree, *aenp);
@@ -321,24 +347,7 @@ vcc_acl_insert_entry(struct vcc *tl, struct acl_e **aenp)
 		}
 		return;
 	}
-
-	r = *aenp;
 	*aenp = NULL;
-
-	if (tl->acl->flag_fold == 0)
-		return;
-
-	l = VRBT_PREV(acl_tree, &tl->acl->acl_tree, r);
-	if (l != NULL) {
-		vcl_acl_fold(tl, &l, &r);
-	}
-	if (r == NULL)
-		return;
-	l = r;
-	r = VRBT_NEXT(acl_tree, &tl->acl->acl_tree, l);
-	if (r == NULL)
-		return;
-	vcl_acl_fold(tl, &l, &r);
 }
 
 static void
@@ -928,6 +937,11 @@ vcc_ParseAcl(struct vcc *tl)
 		SkipToken(tl, ';');
 	}
 	SkipToken(tl, '}');
+
+	if (acl->flag_fold) {
+		vcl_acl_fold(tl);
+		ERRCHK(tl);
+	}
 
 	vcc_acl_emit(tl, sym);
 }
