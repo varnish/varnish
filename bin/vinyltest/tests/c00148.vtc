@@ -147,3 +147,63 @@ varnish v1 -errvcl {Non-zero bits in masked part} {
 		if (client.ip ~ acl11) {}
 	}
 }
+
+# Folding must not change what an ACL with negated entries matches
+varnish v1 -vcl {
+	import std;
+
+	backend be none;
+
+	acl acl2 {
+		"10.0.0.0"/16;
+		"10.0.5.5";
+		! "10.0.5.0"/24;
+	}
+
+	sub vcl_recv {
+		return (synth(200));
+	}
+
+	sub vcl_synth {
+		set resp.http.n1 = std.ip("10.0.5.5", "0.0.0.0") ~ acl2;
+		set resp.http.n2 = std.ip("10.0.5.6", "0.0.0.0") ~ acl2;
+		set resp.http.n3 = std.ip("10.0.6.1", "0.0.0.0") ~ acl2;
+	}
+}
+
+client c2 {
+	txreq
+	rxresp
+	expect resp.http.n1 == true
+	expect resp.http.n2 == false
+	expect resp.http.n3 == true
+} -run
+
+varnish v1 -errvcl {Conflicting ACL entries} {
+	backend be none;
+
+	acl acl3 {
+		! "10.1.0.0"/24;
+		"10.1.0.0"/25;
+		"10.1.0.128"/25;
+	}
+
+	sub vcl_recv {
+		if (client.ip ~ acl3) {}
+	}
+}
+
+# Folding still detects conflicts with entries that would be folded away
+varnish v1 -errvcl {Conflicting ACL entries} {
+	backend be none;
+
+	acl acl8 {
+		"10.4.0.0"/16;
+		"10.4.5.0"/24;
+		! "10.4.5.0"/24;
+	}
+
+	sub vcl_recv {
+		if (client.ip ~ acl8) {}
+	}
+}

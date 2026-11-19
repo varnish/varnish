@@ -262,6 +262,11 @@ varnish v1 -vcl {
 		# contained
 		"bad:cafe::"/32;
 		"bad:cafe::"/31;
+
+		# walid's case but renumbered
+		"11.0.0.0"/25;
+		"11.0.0.0"/24;
+		"11.0.0.128"/25;
 	}
 
 	sub vcl_recv {
@@ -309,6 +314,9 @@ varnish v1 -vcl {
 		set req.http.ip = "10.2.0.255";	call t;
 
 		set req.http.ip = "0bad:cafe:1234::1";	call t;
+
+		set req.http.ip = "11.0.0.1"; call t;
+		set req.http.ip = "11.0.0.129"; call t;
 	}
 }
 
@@ -377,6 +385,13 @@ logexpect l1 -v v1 -g raw {
 	expect 0 =	VCL_acl	{^\QMATCH acl1 "10.2.0.0"/24 fixed: folded\E}
 	expect 1 =	ReqHeader	{^\Qip: 0bad:cafe:1234::1\E$}
 	expect 0 =	VCL_acl	{^\QMATCH acl1 "bad:cafe::"/31}
+
+	# walid's case must hit the original entry, no fold ($ anchor)
+	expect 1 =	ReqHeader	{^\Qip: 11.0.0.1\E$}
+	expect 0 =	VCL_acl	{^\QMATCH acl1 "11.0.0.0"/24\E$}
+	expect 1 =	ReqHeader	{^\Qip: 11.0.0.129\E$}
+	expect 0 =	VCL_acl	{^\QMATCH acl1 "11.0.0.0"/24\E$}
+
 } -start
 
 client c1 {
