@@ -110,17 +110,6 @@ static void vcc_acl_insert_entry(struct vcc *, struct acl_e **);
 			return (ACL_RIGHT);				\
 	} while (0)
 
-static void
-vcl_acl_free(struct acl_e **aep)
-{
-	struct acl_e *a;
-
-	TAKE_OBJ_NOTNULL(a, aep, VCC_ACL_E_MAGIC);
-	free(a->addr);
-	free(a->fixed);
-	FREE_OBJ(a);
-}
-
 static enum acl_cmp_e
 vcl_acl_cmp(const struct acl_e *ae1, const struct acl_e *ae2)
 {
@@ -188,6 +177,17 @@ VRBT_GENERATE_REMOVE(acl_tree, acl_e, branch, static)
 VRBT_GENERATE_MINMAX(acl_tree, acl_e, branch, static)
 VRBT_GENERATE_NEXT(acl_tree, acl_e, branch, static)
 VRBT_GENERATE_PREV(acl_tree, acl_e, branch, static)
+
+static void
+vcl_acl_free(struct acl_e **aep)
+{
+	struct acl_e *a;
+
+	TAKE_OBJ_NOTNULL(a, aep, VCC_ACL_E_MAGIC);
+	free(a->addr);
+	free(a->fixed);
+	FREE_OBJ(a);
+}
 
 static char *
 vcc_acl_chk(struct vcc *tl, const struct acl_e *ae, const int l,
