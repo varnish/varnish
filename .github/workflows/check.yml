@@ -8,6 +8,9 @@ on:
       - varnish-*
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   make_dist:
     name: Create distribution tarball
@@ -57,6 +60,8 @@ jobs:
     name: Create release
     needs: make_dist
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write # gh release create
     steps:
       - name: Checkout Code
         uses: actions/checkout@v6
