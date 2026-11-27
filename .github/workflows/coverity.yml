@@ -32,6 +32,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: true
+          persist-credentials: false
       - run: ./autogen.sh
       - run: ./configure --with-persistent-storage
       - uses: vapier/coverity-scan-action@v1.8.0
