@@ -105,7 +105,7 @@ jobs:
                             }' doc/changes.rst | tee release.rst
 
       - name: Markdownify release notes
-        uses: docker://pandoc/core:3.8
+        uses: docker://pandoc/core:3.8.3@sha256:c7127705b9d84c1b4acbbe411a86e3a6d67ac57870654dc378b6fe636ab747df
         with:
           args: release.rst -f rst -t markdown -o release.md
 
