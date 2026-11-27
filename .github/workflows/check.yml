@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v6.1.0
         with:
           submodules: true
           persist-credentials: false
@@ -50,7 +50,7 @@ jobs:
           make -j dist
 
       - name: Upload tarball
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: dist-tarball
           path: varnish-*.tar.gz
@@ -65,13 +65,13 @@ jobs:
       contents: write # gh release create
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v6.1.0
         with:
           persist-credentials: false
 
       - &download_tarball
         name: Download tarball
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@v8.0.2
         with:
           name: dist-tarball
 
@@ -278,7 +278,7 @@ jobs:
 
       - name: Upload failed logs
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: failed-logs-${{ matrix.os.dist }}-${{ matrix.os.version }}-${{ matrix.arch.name }}
           path: failed-logs/
@@ -325,7 +325,7 @@ jobs:
       - *collect_logs
 
       - name: Upload failed logs
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
           name: failed-logs-macos-${{ matrix.macos.arch }}
