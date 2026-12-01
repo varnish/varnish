@@ -62,4 +62,9 @@ shell {
 	t 5 happy false
 	t 5 report 4---X-R-
 	t 5 message "HTTP/1.1 400 OK"
+
+	# each object must carry exactly one "message" key
+	varnishlog-json -n ${v1_name} -d -g probe >${tmpdir}/probe.ndjson
+	test "$(grep -o '"message":' ${tmpdir}/probe.ndjson | wc -l)" -eq \
+	    "$(wc -l <${tmpdir}/probe.ndjson)"
 }

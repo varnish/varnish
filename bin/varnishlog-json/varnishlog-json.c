@@ -368,7 +368,6 @@ process_probe(struct VSL_data *vsl,
 		c++;
 	}
 	c++;
-	AN(cJSON_AddStringToObject(t, "message", c));
 	// Open-source change: we need to unwrap the quotes, if any
 	if (*c == '"') {
 		c++;

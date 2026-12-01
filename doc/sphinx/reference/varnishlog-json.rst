@@ -120,6 +120,19 @@ We'll use ``typescript`` notation to describe the object shape:
 If you use ``-g request``, instead of one object per line, ``varnishlog-json``
 will output an array of all objects in the group.
 
+With ``-g probe``, each ``Backend_health`` record is output as one object:
+
+::
+
+  {
+      backend: string,                            // the backend name
+      healthy: bool,                              // the backend is considered healthy
+      happy: bool,                                // this specific probe succeeded
+      report: string,                             // the 8-character probe bitmap (e.g. "4---X-RH")
+      duration: number,                           // response time in seconds, may be fractional
+      message: string,                            // response status line or error, without quotes
+  }
+
 SIGNALS
 =======
 
