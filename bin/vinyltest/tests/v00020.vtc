@@ -243,6 +243,14 @@ varnish v1 -errvcl {IP + IP not possible.} {
 	}
 }
 
+varnish v1 -vcl {
+	backend be none;
+	sub vcl_synth {
+		# IP + STRING
+		set resp.http.foo = client.ip + "127.0.0.1";
+	}
+}
+
 varnish v1 -errvcl {Name of subroutine, 'foo.bar', contains illegal character '.'} {
 	sub foo.bar {
 	}
@@ -385,6 +393,30 @@ varnish v1 -errvcl {Name of ACL, 'foo.bar', contains illegal character '.'} {
 
 varnish v1 -errvcl {Expected 'from path ...'} {
 	import std to;
+}
+
+varnish v1 -vcl {
+	backend be none;
+	sub vcl_synth {
+		# STRING + BLOB
+		set resp.http.foo = "aaaa" + :bbbb:;
+	}
+}
+
+varnish v1 -vcl {
+	backend be none;
+	sub vcl_synth {
+		# BLOB + STRING
+		set resp.http.foo = :aaaa: + "bbbb";
+	}
+}
+
+varnish v1 -vcl {
+	backend be none;
+	sub vcl_synth {
+		# BLOB + BLOB
+		set resp.http.foo = :aaaa: + :bbbb:;
+	}
 }
 
 varnish v1 -errvcl {INT * BLOB not possible.} {
