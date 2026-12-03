@@ -1041,6 +1041,7 @@ static const struct adds {
 	{ '-', INT,		INT,		INT },
 	{ '+', INT,		REAL,		REAL },
 	{ '-', INT,		REAL,		REAL },
+	{ '+', IP,		STRINGS,	STRINGS },
 	{ '+', REAL,		INT,		REAL },
 	{ '-', REAL,		INT,		REAL },
 	{ '+', REAL,		REAL,		REAL },
@@ -1078,11 +1079,15 @@ vcc_expr_add(struct vcc *tl, struct expr **e, vcc_type_t fmt)
 		vcc_NextToken(tl);
 		if (ap->op == EOI && fmt == STRINGS)
 			vcc_expr_mul(tl, &e2, STRINGS);
+		else if (ap->fmt == STRINGS)
+			vcc_expr_mul(tl, &e2, ap->b);
 		else
 			vcc_expr_mul(tl, &e2, (*e)->fmt);
 		ERRCHK(tl);
 
 		for (ap = vcc_adds; ap->op != EOI; ap++) {
+			if (ap->fmt == STRINGS)
+				continue;
 			if (tk->tok != ap->op)
 				continue;
 			if ((*e)->fmt != ap->a)
