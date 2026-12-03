@@ -65,6 +65,10 @@ varnish v1 -vcl {
 				set resp.body += blob.decode(HEX, encoded="221100");
 			}
 		}
+		if (req.url ~ "neither") {
+			# Expression starting with neither STRINGS nor BLOB
+			set resp.body = resp.status + " " + resp.reason;
+		}
 		return (deliver);
 	}
 }
@@ -105,4 +109,8 @@ client c2 {
 	txreq -url "/blob/literal"
 	rxresp
 	expect resp.body == helloworld
+
+	txreq -url "/neither"
+	rxresp
+	expect resp.body == "200 OK"
 } -run
