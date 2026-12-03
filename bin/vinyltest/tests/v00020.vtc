@@ -387,6 +387,25 @@ varnish v1 -errvcl {Expected 'from path ...'} {
 	import std to;
 }
 
+varnish v1 -vcl {
+	backend be none;
+	sub vcl_synth {
+		set resp.body = "aaaa" + :bbbb:;
+	}
+}
+
+varnish v1 -errvcl {BLOB + STRING not possible.} {
+	sub vcl_synth {
+		set resp.body = :aaaa: + "bbbb";
+	}
+}
+
+varnish v1 -errvcl {BLOB + BLOB not possible.} {
+	sub vcl_synth {
+		set resp.body = :aaaa: + :bbbb:;
+	}
+}
+
 varnish v1 -errvcl {INT * BLOB not possible.} {
 	import blob;
 	sub vcl_deliver {
