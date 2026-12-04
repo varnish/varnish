@@ -1033,6 +1033,8 @@ static const struct adds {
 	vcc_type_t	b;
 	vcc_type_t	fmt;
 } vcc_adds[] = {
+	{ '+', BLOB,		BLOB,		STRINGS },
+	{ '+', BLOB,		STRINGS,	STRINGS },
 	{ '+', BYTES,		BYTES,		BYTES },
 	{ '-', BYTES,		BYTES,		BYTES },
 	{ '+', DURATION,	DURATION,	DURATION },
@@ -1041,6 +1043,8 @@ static const struct adds {
 	{ '-', INT,		INT,		INT },
 	{ '+', INT,		REAL,		REAL },
 	{ '-', INT,		REAL,		REAL },
+	{ '+', IP,		IP,		STRINGS },
+	{ '+', IP,		STRINGS,	STRINGS },
 	{ '+', REAL,		INT,		REAL },
 	{ '-', REAL,		INT,		REAL },
 	{ '+', REAL,		REAL,		REAL },
@@ -1066,27 +1070,50 @@ vcc_expr_add(struct vcc *tl, struct expr **e, vcc_type_t fmt)
 
 	while (tl->t->tok == '+' || tl->t->tok == '-') {
 		tk = tl->t;
-		for (ap = vcc_adds; ap->op != EOI; ap++)
-			if (tk->tok == ap->op && (*e)->fmt == ap->a)
-				break;
+
+		for (ap = vcc_adds; ap->op != EOI; ap++) {
+			if (tk->tok != ap->op)
+				continue;
+			if ((*e)->fmt != ap->a)
+				continue;
+			break;
+		}
+
+		if (ap->fmt == STRINGS)
+			fmt = STRINGS;
+
 		vcc_NextToken(tl);
-		if (ap->op == EOI && fmt == STRINGS)
-			vcc_expr_mul(tl, &e2, STRINGS);
-		else
+		if (ap->op != EOI && ap->fmt != STRINGS) {
 			vcc_expr_mul(tl, &e2, (*e)->fmt);
+		} else {
+			vcc_expr_mul(tl, &e2, STRINGS);
+		}
 		ERRCHK(tl);
 
-		for (ap = vcc_adds; ap->op != EOI; ap++)
-			if (tk->tok == ap->op && (*e)->fmt == ap->a &&
-			    e2->fmt == ap->b)
-				break;
+		for (ap = vcc_adds; ap->op != EOI; ap++) {
+			if (ap->fmt == STRINGS)
+				continue;
+			if (tk->tok != ap->op)
+				continue;
+			if ((*e)->fmt != ap->a)
+				continue;
+			if (e2->fmt != ap->b)
+				continue;
+			break;
+		}
 
-		if (ap->op == '+') {
+		switch (ap->op) {
+		case '+':
 			*e = vcc_expr_edit(tl, ap->fmt, "(\v1 + \v2)", *e, e2);
-		} else if (ap->op == '-') {
+			continue;
+		case '-':
 			*e = vcc_expr_edit(tl, ap->fmt, "(\v1 - \v2)", *e, e2);
-		} else if (tk->tok == '+' &&
-		    ((*e)->fmt == STRINGS || fmt == STRINGS)) {
+			continue;
+		default:
+			if (tk->tok != '+')
+				break;
+			if ((*e)->fmt != STRINGS && fmt != STRINGS)
+				break;
 			if ((*e)->fmt != STRINGS)
 				vcc_expr_tostring(tl, e);
 			if (e2->fmt != STRINGS)
@@ -1106,12 +1133,12 @@ vcc_expr_add(struct vcc *tl, struct expr **e, vcc_type_t fmt)
 				(*e)->constant = EXPR_VAR;
 				(*e)->nstr = n;
 			}
-		} else {
-			VSB_printf(tl->sb, "%s %.*s %s not possible.\n",
-			    vcc_utype((*e)->fmt), PF(tk), vcc_utype(e2->fmt));
-			vcc_ErrWhere2(tl, tk, tl->t);
-			return;
+			continue;
 		}
+		VSB_printf(tl->sb, "%s %.*s %s not possible.\n",
+		    vcc_utype((*e)->fmt), PF(tk), vcc_utype(e2->fmt));
+		vcc_ErrWhere2(tl, tk, tl->t);
+		return;
 	}
 }
 
