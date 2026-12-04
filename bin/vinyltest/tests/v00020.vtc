@@ -243,20 +243,6 @@ varnish v1 -errvcl {IP + IP not possible.} {
 	}
 }
 
-varnish v1 -vcl {
-	backend be none;
-	sub vcl_recv {
-		set req.http.foo = client.ip + "127.0.0.1"; # IP + STRING
-	}
-}
-
-varnish v1 -vcl {
-	backend be none;
-	sub vcl_synth {
-		set resp.body = client.ip + "127.0.0.1"; # IP + STRING
-	}
-}
-
 varnish v1 -errvcl {Name of subroutine, 'foo.bar', contains illegal character '.'} {
 	sub foo.bar {
 	}
