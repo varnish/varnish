@@ -1066,15 +1066,10 @@ vcc_expr_add(struct vcc *tl, struct expr **e, vcc_type_t fmt)
 
 	while (tl->t->tok == '+' || tl->t->tok == '-') {
 		tk = tl->t;
-
 		for (ap = vcc_adds; ap->op != EOI; ap++) {
-			if (tk->tok != ap->op)
-				continue;
-			if ((*e)->fmt != ap->a)
-				continue;
-			break;
+			if (tk->tok == ap->op && (*e)->fmt == ap->a)
+				break;
 		}
-
 		vcc_NextToken(tl);
 		if (ap->op == EOI && fmt == STRINGS)
 			vcc_expr_mul(tl, &e2, STRINGS);
@@ -1083,13 +1078,9 @@ vcc_expr_add(struct vcc *tl, struct expr **e, vcc_type_t fmt)
 		ERRCHK(tl);
 
 		for (ap = vcc_adds; ap->op != EOI; ap++) {
-			if (tk->tok != ap->op)
-				continue;
-			if ((*e)->fmt != ap->a)
-				continue;
-			if (e2->fmt != ap->b)
-				continue;
-			break;
+			if (tk->tok == ap->op && (*e)->fmt == ap->a &&
+			    e2->fmt == ap->b)
+				break;
 		}
 
 		switch (ap->op) {
