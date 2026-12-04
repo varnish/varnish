@@ -237,7 +237,7 @@ varnish v1 -errvcl {DURATION + STRING not possible.} {
 	}
 }
 
-varnish v1 -errvcl {IP + IP not possible.} {
+varnish v1 -errvcl {Expression has type STRING, expected DURATION} {
 	sub vcl_recv {
 		set req.max_age = client.ip + server.ip;
 	}
@@ -248,6 +248,7 @@ varnish v1 -vcl {
 	sub vcl_synth {
 		# IP + STRING
 		set resp.http.foo = client.ip + "127.0.0.1";
+		set resp.body = client.ip + "127.0.0.1";
 	}
 }
 
@@ -400,6 +401,7 @@ varnish v1 -vcl {
 	sub vcl_synth {
 		# STRING + BLOB
 		set resp.http.foo = "aaaa" + :bbbb:;
+		set resp.body = "aaaa" + :bbbb:;
 	}
 }
 
@@ -408,6 +410,7 @@ varnish v1 -vcl {
 	sub vcl_synth {
 		# BLOB + STRING
 		set resp.http.foo = :aaaa: + "bbbb";
+		set resp.body = :aaaa: + "bbbb";
 	}
 }
 
@@ -416,6 +419,7 @@ varnish v1 -vcl {
 	sub vcl_synth {
 		# BLOB + BLOB
 		set resp.http.foo = :aaaa: + :bbbb:;
+		set resp.body = :aaaa: + :bbbb:;
 	}
 }
 
