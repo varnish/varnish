@@ -1,4 +1,4 @@
-vtest "blob.encode() panics on negative BYTES"
+vtest "blob.sub() panics on negative BYTES"
 
 varnish v1 -vcl {
 	import blob;
