@@ -19,6 +19,7 @@ jobs:
       # the job tokens can do.
       actions: read
       security-events: write # the findings go to code scanning
+      id-token: write # lets score-push sign the published score, no secret involved
     steps:
       - name: Checkout Code
         uses: actions/checkout@v6.1.0
@@ -30,3 +31,6 @@ jobs:
         with:
           # Fail under 85 points out of 100, not on any single finding.
           min-points: 85
+          # Publish the score of main on score.getplumber.io, the badge in the
+          # README reads it. Other branches keep their results in the run.
+          score-push: ${{ github.ref == 'refs/heads/main' }}
