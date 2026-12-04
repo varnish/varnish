@@ -5,6 +5,7 @@
 -->
 
 [![Compile and Check](https://github.com/varnish/varnish/actions/workflows/check.yml/badge.svg)](https://github.com/varnish/varnish/actions/workflows/check.yml)
+[![Plumber Score](https://score.getplumber.io/github.com/varnish/varnish.svg)](https://score.getplumber.io/github.com/varnish/varnish)
 
 # Varnish Cache
 
