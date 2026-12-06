@@ -829,6 +829,15 @@ sdk_iterator(struct worker *wrk, struct objcore *oc,
 
 	while (r == 0) {
 		if (boc != NULL) {
+			/*
+			 * Data chunks flush, so only the first wait can
+			 * strand already queued output (resp headers)
+			 */
+			if (u == 0) {
+				r = func(priv, OBJ_ITER_FLUSH, NULL, 0);
+				if (r != 0)
+					break;
+			}
 			avail = ObjWaitExtend(wrk, oc, done, &state);
 			if (state == BOS_FAILED) {
 				r = -1;
