@@ -1076,7 +1076,7 @@ vcc_expr_add(struct vcc *tl, struct expr **e, vcc_type_t fmt)
 		}
 
 		vcc_NextToken(tl);
-		if (ap->op == EOI && fmt == STRINGS)
+		if (ap->op == EOI)
 			vcc_expr_mul(tl, &e2, STRINGS);
 		else
 			vcc_expr_mul(tl, &e2, (*e)->fmt);
