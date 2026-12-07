@@ -1092,12 +1092,19 @@ vcc_expr_add(struct vcc *tl, struct expr **e, vcc_type_t fmt)
 			break;
 		}
 
-		if (ap->op == '+') {
+		switch (ap->op) {
+		case '+':
 			*e = vcc_expr_edit(tl, ap->fmt, "(\v1 + \v2)", *e, e2);
-		} else if (ap->op == '-') {
+			continue;
+		case '-':
 			*e = vcc_expr_edit(tl, ap->fmt, "(\v1 - \v2)", *e, e2);
-		} else if (tk->tok == '+' &&
-		    ((*e)->fmt == STRINGS || fmt == STRINGS)) {
+			continue;
+		default:
+			if (tk->tok != '+')
+				break;
+			if (vcc_stringstype((*e)->fmt) != STRINGS &&
+			    vcc_stringstype(e2->fmt) != STRINGS)
+				break;
 			if ((*e)->fmt != STRINGS)
 				vcc_expr_tostring(tl, e);
 			if (e2->fmt != STRINGS)
@@ -1117,12 +1124,12 @@ vcc_expr_add(struct vcc *tl, struct expr **e, vcc_type_t fmt)
 				(*e)->constant = EXPR_VAR;
 				(*e)->nstr = n;
 			}
-		} else {
-			VSB_printf(tl->sb, "%s %.*s %s not possible.\n",
-			    vcc_utype((*e)->fmt), PF(tk), vcc_utype(e2->fmt));
-			vcc_ErrWhere2(tl, tk, tl->t);
-			return;
+			continue;
 		}
+		VSB_printf(tl->sb, "%s %.*s %s not possible.\n",
+		    vcc_utype((*e)->fmt), PF(tk), vcc_utype(e2->fmt));
+		vcc_ErrWhere2(tl, tk, tl->t);
+		return;
 	}
 }
 
