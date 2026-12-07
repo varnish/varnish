@@ -1082,7 +1082,7 @@ vcc_expr_add(struct vcc *tl, struct expr **e, vcc_type_t fmt)
 			vcc_expr_mul(tl, &e2, (*e)->fmt);
 		ERRCHK(tl);
 
-		for (ap = vcc_adds; ap->op != EOI; ap++) {
+		for (; ap->op != EOI; ap++) {
 			if (tk->tok != ap->op)
 				continue;
 			if ((*e)->fmt != ap->a)
