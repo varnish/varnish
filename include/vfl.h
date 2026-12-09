@@ -34,5 +34,6 @@
 #define VFL_H_INCLUDED
 
 int VFL_Open(const char *, int, ...);
+int VFL_Openat(int dirfd, const char *path, int flags, ...);
 
 #endif
