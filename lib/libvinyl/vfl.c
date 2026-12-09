@@ -1,7 +1,7 @@
 /*-
- * SPDX-License-Identifier: BSD-2-Clause-FreeBSD
+ * SPDX-License-Identifier: BSD-2-Clause
  *
- * Copyright (c) 2007-2009 Dag-Erling Coïdan Smørgrav
+ * Copyright (c) 2007-2009 Dag-Erling Smørgrav
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -25,8 +25,8 @@
  * LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
  * OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
  * SUCH DAMAGE.
- * Derived from:
- * $FreeBSD: head/lib/libutil/flopen.c 326219 2017-11-26 02:00:33Z pfg $
+ *
+ * Derived from: FreeBSD: lib/libutil/flopen.c
  */
 
 #include "config.h"
@@ -74,7 +74,7 @@ vflopenat(int dirfd, const char *path, int flags, va_list ap)
 
 	for (;;) {
 		if ((fd = openat(dirfd, path, flags, mode)) == -1)
-			/* nonexistent or no access */
+			/* non-existent or no access */
 			return (-1);
 		if (flock(fd, operation) == -1) {
 			/* unsupported or interrupted */
@@ -132,6 +132,18 @@ VFL_Open(const char *path, int flags, ...)
 
 	va_start(ap, flags);
 	ret = vflopenat(AT_FDCWD, path, flags, ap);
+	va_end(ap);
+	return (ret);
+}
+
+int
+VFL_Openat(int dirfd, const char *path, int flags, ...)
+{
+	va_list ap;
+	int ret;
+
+	va_start(ap, flags);
+	ret = vflopenat(dirfd, path, flags, ap);
 	va_end(ap);
 	return (ret);
 }
