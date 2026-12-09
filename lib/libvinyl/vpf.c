@@ -28,12 +28,14 @@
  * Derived from: FreeBSD: lib/libutil/pidfile.c
  */
 
+#include "config.h"
+
 #include <sys/param.h>
 #include <sys/file.h>
 #include <sys/stat.h>
 
 #include <errno.h>
-#include <fcntl.h>
+#include <fcntl.h>	//lint !e537
 #include <libgen.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -57,7 +59,7 @@ struct vpf_fh {
 
 static int _VPF_Remove(struct vpf_fh *pfh, int freeit);
 
-#if !defined(__FreeBSD__)
+#ifndef HAVE_FUNLINKAT
 static int
 funlinkat(int dfd, const char *path, int fd, int flags)
 {
@@ -69,11 +71,14 @@ funlinkat(int dfd, const char *path, int fd, int flags)
 	retval = fstat(fd, &st1);
 	assert(retval == 0);
 	memset(&st2, 0, sizeof st2);
-	retval = fstatat(dfd, path, &st2, 0);
+	retval = fstatat(dfd, path, &st2, AT_SYMLINK_NOFOLLOW);
 	if (retval)
 		return (retval);
-	if (memcmp(&st1, &st2, sizeof st1))
-		return(EBUSY);
+	if (st1.st_dev != st2.st_dev ||
+	    st1.st_ino != st2.st_ino) {
+		errno = EDEADLK;
+		return (-1);
+	}
 	retval = unlinkat(dfd, path, 0);
 	return (retval);
 }
@@ -113,6 +118,8 @@ vpf_read_impl(int dirfd, const char *filename, pid_t *pidptr)
 		return (error);
 	else if (i == 0)
 		return (EAGAIN);
+	if (i > 0 && buf[i - 1] == '\n')
+		i--;
 	buf[i] = '\0';
 
 	*pidptr = strtol(buf, &endptr, 10);
@@ -176,14 +183,15 @@ VPF_Open(const char *pathp, mode_t mode, pid_t *pidptr)
 	char path[MAXPATHLEN], *tmp;
 	struct vpf_fh *pfh;
 	struct stat sb;
-	int error, fd, dirfd, dirlen, filenamelen;
+	size_t dirlen, filenamelen;
+	int error, fd, dirfd;
 
 	pfh = malloc(sizeof(*pfh));
 	if (pfh == NULL)
 		return (NULL);
 
 	assert(pathp != NULL);
-	if (pathp == NULL) {
+	if (pathp == NULL) {	//lint !e774 presumaby intetional for upstream sync?
 		/*
 		dirlen = snprintf(pfh->pf_dir, sizeof(pfh->pf_dir),
 		    "/var/run/");
@@ -198,13 +206,13 @@ VPF_Open(const char *pathp, mode_t mode, pid_t *pidptr)
 			return (NULL);
 		}
 
-		(void)strncpy(path, pathp, sizeof path);
+		bstrcpy(path, pathp);
 		tmp = dirname(path);
 		dirlen = strlen(tmp);
 		assert(dirlen + 1 <= sizeof(pfh->pf_dir));
 		(void)memcpy(pfh->pf_dir, tmp, dirlen + 1);
 
-		(void)strncpy(path, pathp, sizeof path);
+		bstrcpy(path, pathp);
 		tmp = basename(path);
 		filenamelen = strlen(tmp);
 		assert(filenamelen + 1 <= sizeof(pfh->pf_filename));
@@ -293,15 +301,15 @@ VPF_Write(struct vpf_fh *pfh)
 		error = errno;
 		(void)_VPF_Remove(pfh, 0);
 		errno = error;
-		diagnostic("Truncating pid_file failed");
+		WRONG("Truncating pid_file failed");
 	}
 
-	bprintf(pidstr, "%u", getpid());
+	bprintf(pidstr, "%jd", (intmax_t)getpid());
 	if (pwrite(fd, pidstr, strlen(pidstr), 0) != (ssize_t)strlen(pidstr)) {
 		error = errno;
 		(void)_VPF_Remove(pfh, 0);
 		errno = error;
-		diagnostic("Writing pid_file failed");
+		WRONG("Writing pid_file failed");
 	}
 }
 
