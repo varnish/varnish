@@ -261,6 +261,7 @@ AC_CHECK_FUNCS([closefrom])
 AC_CHECK_FUNCS([getpeereid])
 AC_CHECK_FUNCS([getpeerucred])
 AC_CHECK_FUNCS([fnmatch], [], [AC_MSG_ERROR([fnmatch(3) is required])])
+AC_CHECK_FUNCS([funlinkat])
 
 save_LIBS="${LIBS}"
 LIBS="${PTHREAD_LIBS}"
