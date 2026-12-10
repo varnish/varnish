@@ -35,6 +35,86 @@ individual releases. These documents are updated as part of the
 release process.
 
 ================================
+Varnish-Cache 9.0.5 (unreleased)
+================================
+
+.. PLEASE keep this roughly in commit order as shown by git-log / tig
+   (new to old)
+
+.. _#4629: https://code.vinyl-cache.org/vinyl-cache/vinyl-cache/issues/4629
+.. _#3633: https://code.vinyl-cache.org/vinyl-cache/vinyl-cache/issues/3633
+.. _#4614: https://code.vinyl-cache.org/vinyl-cache/vinyl-cache/issues/4614
+.. _#4601: https://code.vinyl-cache.org/vinyl-cache/vinyl-cache/issues/4601
+.. _#4602: https://code.vinyl-cache.org/vinyl-cache/vinyl-cache/issues/4602
+.. _#4599: https://code.vinyl-cache.org/vinyl-cache/vinyl-cache/issues/4599
+
+* Updated pidfile code from FreeBSD
+
+* A bug has been fixed in the VAV argument parsing code which could lead to an
+  unterminated argument vector after it has been grown and a syntax error
+  occurs. The affected VAV code is used for varnishd argument, CLI command and
+  ban parsing. Thank you to Mehtab Zafar for the report.
+
+.. note: The ACL folding section is not strictly by commit order to improve
+   clarity
+
+* ACL folding has been fixed: Duplicate entries with an odd network number got
+  folded like adjacent entries, which could extend the netmask and lead to the
+  ACL matching more addresses than specified. For the bug to be consequential,
+  duplicate entries needed to be contained in the ACL to begin with, either
+  directly or clashing with a fold result.
+
+  We acknowledge the work of Audun Ytterdal of Varnish Software, who originally
+  reported this as a security issue and contributed a relevant portion of the
+  fixes which we merged related to this issue. The joint Varnish Software /
+  Vinyl Cache security incident team decided to handle this issue as an ordinary
+  bug.
+
+* ACL folds across negative entries have been fixed. Negative ACL entries are
+  now folded like positive ACL entries.
+
+* Logging of ``+table`` ACLs was harmonized to match that of regular (compiled)
+  ACLs.
+
+* An edge case has been fixed where ``+pedantic`` checks of ACL entries could be
+  missed when folding.
+
+* ``VCL_acl`` logging now always contains the entry's netmask.
+
+* ACL fold reporting has been improved.
+
+* A bug has been fixed which could lead to failing streaming fetches to be
+  delivered as complete http2 responses (`#4629`_)
+
+* The session close error for delivery of failing streaming fetches has been
+  fixed to ``SC_TX_ERROR`` instead of ``SC_REM_CLOSE``.
+
+* The ``gunzip`` filter now flushes data to the client earlier if delivery
+  stalls, such as for streaming objects. Consequently, the ``flush_head`` debug
+  flag has been removed.
+
+* ``resp.filters`` is now correctly unset for restarts.
+
+* ``bereq`` headers are now sent before waiting for ``req.body`` data
+  (`#3633`_).
+
+* A missing streaming fetch abort via ``HSH_Cancel()`` has been added for the
+  case that a response can not be created.
+
+* An infinite hang of fetch thread has been fixed when ``transit_buffer`` was
+  active with background fetches (`#4614`_).
+
+* Edge case handling of unrealistically long ``.authority`` and ``.host``
+  backend properties and use of ``.via`` has been fixed (`#4601`_)
+
+* A wrong length check in ``blob.transcode()`` which affected 32bit platforms
+  has been fixed.
+
+* Fixed handling of wrong padding characters in ``blob.transcode()`` (`#4602`_)
+
+* Fixed ``HttpGarbage`` logging output (`#4599`_)
+
+================================
 Varnish-Cache 9.0.4 (2026-09-16)
 ================================
 
