@@ -35,7 +35,7 @@ individual releases. These documents are updated as part of the
 release process.
 
 ================================
-Varnish-Cache 9.1.1 (unreleased)
+Varnish-Cache 9.1.1 (2026-12-11)
 ================================
 
 .. PLEASE keep this roughly in commit order as shown by git-log / tig
