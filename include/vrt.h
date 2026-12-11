@@ -57,7 +57,7 @@
  * Whenever something is deleted or changed in a way which is not
  * binary/load-time compatible, increment MAJOR version
  *
- * 22.2 (trunk)
+ * 22.2 (2025-09-22)
  *	struct vrt_endpoint.ssl_ca_file added
  *	VRT_synth_strands() removed
  *	VRT_synth_blob() removed
