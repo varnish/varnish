@@ -286,8 +286,6 @@ jobs:
         macos:
           - runner: macos-26
             arch: arm
-          - runner: macos-26-large
-            arch: x86
     steps:
       - *download_tarball
 
