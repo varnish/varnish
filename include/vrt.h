@@ -57,7 +57,7 @@
  * Whenever something is deleted or changed in a way which is not
  * binary/load-time compatible, increment MAJOR version
  *
- * 23.0 (2026-03-16)
+ * 23.1 (2026-03-16)
  *	[cache.h] http_method_eq() added
  *	[cache.h] http_method_among() added
  *	[cache.h] http_SetWellKnownMethod() added
