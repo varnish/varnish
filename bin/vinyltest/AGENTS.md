@@ -3,9 +3,9 @@
 Test files use the `.vtc` extension and a custom DSL parsed by this tool. The `bin_PROGRAMS` target actually built is named `varnishtest`; `vtest` is a `make`-time hardlink alias to the same binary — either name works, but `varnishtest` is the real binary if you need to reference it precisely (e.g. in scripts).
 
 Test locations:
-- `bin/vinyltest/tests/` — core daemon tests, prefixed by category: `b*` (basic functionality), `r*` (regression tests, one per bug fix), plus many other single-letter category prefixes (`c*`, `d*`, `e*`, `f*`, `g*`, `h*`, `i*`, `j*`, `l*`, `m*`, `o*`, `p*`, `s*`, `t*`, `u*`, `v*`, `x*`, `T*`)
+- `bin/vinyltest/tests/` — core daemon tests, prefixed by category: `b*` (basic functionality), `r*` (regression tests, one per bug fix), plus many other single-letter category prefixes (`c*`, `d*`, `e*`, `f*`, `g*`, `h*`, `i*`, `j*`, `l*`, `m*`, `o*`, `p*`, `s*`, `t*`, `u*`, `v*`, `x*`) and the `tls*` category
 - `vmod/tests/` — per-vmod tests (`<name>_*.vtc`)
-- Downstream-only tests (no vinyl-cache counterpart) in either directory get an extra `vc-` prefix (`vc-T00000.vtc`, `vc-tls_b00000.vtc`) so their numbers never collide with ported upstream tests. Tests ported from vinyl-cache keep upstream's exact name.
+- Downstream-only tests (no vinyl-cache counterpart) in either directory get an extra `vc-` prefix (`vc-tls00000.vtc`, `vc-tls_b00000.vtc`) so their numbers never collide with ported upstream tests. Tests ported from vinyl-cache keep upstream's exact name.
 
 ## Running tests
 

@@ -33,14 +33,14 @@ Naming scheme
 	id ~ ^s		--> Slow tests, expiry, grace etc.
 	id ~ ^t		--> Transport protocol tests
 	id ~ ^t02	--> HTTP2
-	id ~ ^T		--> TLS
+	id ~ ^tls	--> TLS
 	id ~ ^u		--> Utilities and background processes
 	id ~ ^v		--> VCL tests: execute VRT functions
 	id ~ ^w		--> b tests with witness enabled
 	id ~ ^x		--> VEXT tests
 
 	Tests that only exist downstream (not in vinyl-cache) carry an
-	additional "vc-" prefix, e.g. vc-T00000.vtc, vc-tls_b00000.vtc, so
+	additional "vc-" prefix, e.g. vc-tls00000.vtc, vc-tls_b00000.vtc, so
 	their numbers never collide with tests ported from upstream.
 
 	Coverage for individual VMODs is in "${top_srcdir}vmod/tests".
