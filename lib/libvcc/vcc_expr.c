@@ -1323,9 +1323,11 @@ vcc_expr_not(struct vcc *tl, struct expr **e, vcc_type_t fmt)
 
 	*e = NULL;
 	tk = tl->t;
-	if (tl->t->tok == '!')
+	if (tl->t->tok == '!') {
 		vcc_NextToken(tl);
-	vcc_expr_cmp(tl, e, fmt);
+		vcc_expr4(tl, e, BOOL);
+	} else
+		vcc_expr_cmp(tl, e, fmt);
 	ERRCHK(tl);
 	if (tk->tok != '!')
 		return;
