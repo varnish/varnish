@@ -41,7 +41,7 @@ you need the following VCL in place::
       	  # allow PURGE from localhost and 192.168.55...
 
 	  if (req.method == "PURGE") {
-		  if (!client.ip ~ purge) {
+		  if (client.ip !~ purge) {
 			  return(synth(405,"Not allowed."));
 		  }
 		  return (purge);
@@ -126,7 +126,7 @@ You can also add bans to Varnish via HTTP. Doing so requires a bit of VCL::
   sub vcl_recv {
 	  if (req.method == "BAN") {
 		  # Same ACL check as above:
-		  if (!client.ip ~ purge) {
+		  if (client.ip !~ purge) {
 			  return(synth(403, "Not allowed."));
 		  }
 		  if (std.ban("req.http.host == " + req.http.host +
