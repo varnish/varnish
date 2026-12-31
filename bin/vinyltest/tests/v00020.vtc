@@ -111,7 +111,6 @@ varnish v1 -vcl {
 		set req.http.foo = now - 1s;
 
 		set req.http.foo = now - now;
-		set req.http.foo = 1 + 1s;
 
 		set req.http.foo = 1 + 1;
 		set req.http.foo = 1 - 1;
@@ -195,7 +194,7 @@ varnish v1 -errvcl {STRING - STRING not possible.} {
 	}
 }
 
-varnish v1 -errvcl {TIME + STRING not possible.} {
+varnish v1 -errvcl {Expression has type STRING, expected DURATION} {
 	sub vcl_recv {
 		set req.max_age = now + "foo";
 	}
@@ -207,7 +206,7 @@ varnish v1 -errvcl {TIME + TIME not possible.} {
 	}
 }
 
-varnish v1 -errvcl {INT + STRING not possible.} {
+varnish v1 -errvcl {Expression has type STRING, expected INT} {
 	sub vcl_backend_response {
 		set beresp.status = 1 + "foo";
 	}
@@ -231,7 +230,7 @@ varnish v1 -errvcl {DURATION + TIME not possible.} {
 	}
 }
 
-varnish v1 -errvcl {DURATION + STRING not possible.} {
+varnish v1 -errvcl {Expression has type STRING, expected DURATION} {
 	sub vcl_recv {
 		set req.max_age = 1s + "foo";
 	}
@@ -240,6 +239,14 @@ varnish v1 -errvcl {DURATION + STRING not possible.} {
 varnish v1 -errvcl {IP + IP not possible.} {
 	sub vcl_recv {
 		set req.max_age = client.ip + server.ip;
+	}
+}
+
+varnish v1 -vcl {
+	backend be none;
+	sub vcl_synth {
+		# IP + STRING
+		set resp.http.foo = client.ip + "127.0.0.1";
 	}
 }
 
@@ -385,6 +392,31 @@ varnish v1 -errvcl {Name of ACL, 'foo.bar', contains illegal character '.'} {
 
 varnish v1 -errvcl {Expected 'from path ...'} {
 	import std to;
+}
+
+varnish v1 -vcl {
+	backend be none;
+	sub vcl_synth {
+		# STRING + BLOB
+		set resp.http.foo = "aaaa" + :bbbb:;
+		set resp.body = "aaaa" + :bbbb:;
+	}
+}
+
+varnish v1 -vcl {
+	backend be none;
+	sub vcl_synth {
+		# BLOB + STRING
+		set resp.http.foo = :aaaa: + "bbbb";
+		set resp.body = :aaaa: + "bbbb";
+	}
+}
+
+varnish v1 -errvcl {BLOB + BLOB not possible} {
+	backend be none;
+	sub vcl_synth {
+		set resp.http.foo = :aaaa: + :bbbb:;
+	}
 }
 
 varnish v1 -errvcl {INT * BLOB not possible.} {
